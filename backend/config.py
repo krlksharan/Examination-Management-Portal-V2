@@ -6,5 +6,5 @@ class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-change-later")
     JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "dev-jwt-secret-change-later")
     
-    SQLALCHEMY_DATABASE_URI = "sqlite:///" + os.path.join(BASE_DIR, "emp.db")
+    SQLALCHEMY_DATABASE_URI = "sqlite:///emp.db"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
