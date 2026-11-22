@@ -1,33 +1,26 @@
-from flask import Flask, jsonify, request
-from models import User, db
-app = Flask(__name__)
+from flask import Flask, jsonify
+from config import Config
+from extensions import db, jwt
+from seed import create_admin
 
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///users.db'
 
-with app.app_context():
-    db.create_all()
+def create_app():
+    app = Flask(__name__)
+    app.config.from_object(Config)
     
-    if not User.query.filter_by(role='admin').first():
-        admin_user = User(username = 'admin', email="admin@edu.com", password='admin123')
-        db.session.add(admin_user)
-        db.session.commit()
-   
+    db.init_app(app)
+    jwt.init_app(app)
+    
+    
+    @app.route('/api/health')
+    def health():
+        return jsonify({"status": "ok"})
+    
+    with app.app_context():
+        db.create_all()
+        create_admin()
         
+    return app
 
-@app.route('/admin/login', methods=['POST'])
-def login():
-    
-    pass
-
-@app.route('/api/data', methods=['GET'])
-def get_data():
-    data = {
-        'message' : 'Hello, World!',
-        'status' : 'success'
-    }
-    
-    # return jsonify(data)
-    return data
-
-if __name__ == '__main__':
-    app.run(debug = True)
+if __name__ == "__main__":
+    create_app().run(debug=True)
