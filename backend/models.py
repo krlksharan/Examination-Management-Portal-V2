@@ -13,6 +13,9 @@ class User(db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, default='student') # 'student', 'admin', 'examiner'
+    phone_no = db.Column(db.String(20))
+    department = db.Column(db.String(120))
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
     created_at = db.Column(db.DateTime, default=utc_now)
     
     def set_password(self, raw_password):
@@ -21,7 +24,17 @@ class User(db.Model):
     def check_password(self, raw_password):
         return check_password_hash(self.password_hash, raw_password)
     
-    
+    def to_dict(self):
+        return {
+            "user_id": self.user_id,
+            "full_name": self.full_name,
+            "email": self.email,
+            "role": self.role,
+            "phone_no": self.phone_no,
+            "department": self.department,
+            "is_active": self.is_active,
+            "created_at": self.created_at.isoformat() if self.created_at else None # agr created_at none ho toh crash hone se bachane ke liye
+        }
 class Course(db.Model):
     __tablename__ = "courses"
     
@@ -43,7 +56,6 @@ class Examination(db.Model):
     exam_type = db.Column(db.String(30), nullable=False)
     duration_minutes = db.Column(db.Integer, nullable=False)
     max_marks = db.Column(db.Integer, nullable=False)
-    
     slot_creation_start = db.Column(db.DateTime)
     slot_creation_end = db.Column(db.DateTime)
     booking_start = db.Column(db.DateTime)
@@ -51,7 +63,11 @@ class Examination(db.Model):
     # draft | slot_creation | booking_open | closed | completed 
     status = db.Column(db.String(30), nullable=False, default="draft")
     created_at = db.Column(db.DateTime, default=utc_now)
+    instructions = db.Column(db.Text)
+    results_published = db.Column(db.Boolean, nullable=False, default=False)
     
+    
+    assigned_examiners = db.relationship("ExaminerDuty", backref="examination", lazy=True, cascade="all, delete-orphan") #Is exam mein kon-kon sa examiners assigned hai uska list
     rubrics = db.relationship("Rubric", backref="examination", lazy=True)
     
 class Rubric(db.Model):
@@ -65,20 +81,17 @@ class Rubric(db.Model):
     description = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=utc_now)
     
-# ===================================================================
-    
-class ExaminerProfile(db.Model):
-    __tablename__ = "examiner_profiles"
-    
-    examiner_id = db.Column(db.Integer, primary_key=True, unique=True, nullable=False)
-    user_id = db.Column(db.Integer, db.ForeignKey("users.user_id"), unique=True, nullable=False)
-    contact_details = db.Column(db.String(120))
-    department = db.Column(db.String(120))
-    status = db.Column(db.String(20), nullable=False, default="pending") # pending | approved | inactive
+class ExaminerProfile(db.Model):                                      
+    __tablename__ = "examiner_profiles"                                  
+
+    examiner_id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.user_id"), unique=True, nullable=False) 
+    designation = db.Column(db.String(100))
+    status = db.Column(db.String(20), nullable=False, default="approved")  # approved | inactive
     created_at = db.Column(db.DateTime, default=utc_now)
-    
-    
+
     user = db.relationship("User", backref=db.backref("examiner_profile", uselist=False))
+
        
     
 class ExamSlot(db.Model):
@@ -106,14 +119,56 @@ class Booking(db.Model):
     student_id = db.Column(db.Integer, db.ForeignKey("users.user_id"), nullable=False) 
     slot_id = db.Column(db.Integer, db.ForeignKey("exam_slots.slot_id"), nullable=False)  
     exam_id = db.Column(db.Integer, db.ForeignKey("examinations.exam_id"), nullable=False) 
-    booking_date = db.Column(db.DateTime, default=utc_now)  # Booking Date: kab book kiya (date + time)
+    booking_date = db.Column(db.DateTime, default=utc_now)
     status = db.Column(db.String(20), nullable=False, default="booked")  # Status: booked | cancelled | completed
 
     # Ek student ek exam ke liye ek hi booking rakh sakta hai.
-    # Comma zaroori hai, taaki ye tuple bane
     __table_args__ = (
         db.UniqueConstraint("student_id", "exam_id", name="uq_student_exam"),
     )
 
     student = db.relationship("User", backref="bookings")   # booking.student aur user.bookings
     slot = db.relationship("ExamSlot", backref="bookings")  # booking.slot aur slot.bookings
+    
+class Evaluation(db.Model):
+    __tablename__ = "evaluations"
+    
+    evaluation_id = db.Column(db.Integer, primary_key=True)
+    booking_id = db.Column(db.Integer, db.ForeignKey("bookings.booking_id"), unique=True, nullable=False)  # 1 booking = 1 evaluation
+    student_id = db.Column(db.Integer, db.ForeignKey("users.user_id"), nullable=False)
+    examiner_id = db.Column(db.Integer, db.ForeignKey("users.user_id"), nullable=False)  # Har jagah users.user_id rakhna consistent hai
+    exam_id = db.Column(db.Integer, db.ForeignKey("examinations.exam_id"), nullable=False)
+    total_marks = db.Column(db.Float, nullable=False, default=0.0)
+    remarks = db.Column(db.Text)
+    evaluation_date = db.Column(db.DateTime, default=utc_now)
+    status = db.Column(db.String(20), nullable=False, default="evaluated")  # evaluated | published
+    
+    booking = db.relationship("Booking", backref=db.backref("evaluation", uselist=False))
+    student = db.relationship("User", foreign_keys=[student_id], backref="evaluations_received")  # foreign_keys batana zaroori hai
+    examiner = db.relationship("User", foreign_keys=[examiner_id], backref="evaluations_given")
+    rubric_scores = db.relationship("RubricScore", backref="evaluation", lazy=True, cascade="all, delete-orphan")
+    
+class ExaminerDuty(db.Model):
+    __tablename__ = "examiner_duties"
+    
+    duty_id = db.Column(db.Integer, primary_key=True)
+    exam_id = db.Column(db.Integer, db.ForeignKey("examinations.exam_id"), nullable=False)
+    examiner_id = db.Column(db.Integer, db.ForeignKey("users.user_id"), nullable=False)
+    assigned_at = db.Column(db.DateTime, default=utc_now)
+    
+    __table_args__ = (
+        db.UniqueConstraint("exam_id", "examiner_id", name="uq_exam_examiner_duty"),
+    )
+    examiner = db.relationship("User", backref="duties")
+    
+class RubricScore(db.Model):                                             # Har rubric criterion ke alag-alag marks store karne ke liye
+    __tablename__ = "rubric_scores"                                      
+
+    score_id = db.Column(db.Integer, primary_key=True)                   
+    evaluation_id = db.Column(db.Integer, db.ForeignKey("evaluations.evaluation_id"), nullable=False)
+    rubric_id = db.Column(db.Integer, db.ForeignKey("rubrics.rubric_id"), nullable=False)
+    marks_awarded = db.Column(db.Float, nullable=False, default=0.0)     
+    remarks = db.Column(db.String(255))
+
+    rubric = db.relationship("Rubric")                                   
+    

@@ -2,6 +2,7 @@ from flask import Flask, jsonify
 from config import Config
 from extensions import db, jwt
 from seed import create_admin
+from models import User, Course, Examination, ExaminerProfile, ExamSlot, Rubric, Booking, Evaluation, ExaminerDuty, RubricScore
 
 
 def create_app():
