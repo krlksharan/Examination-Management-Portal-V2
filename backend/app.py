@@ -3,7 +3,8 @@ from config import Config
 from extensions import db, jwt
 from seed import create_admin
 from models import User, Course, Examination, ExaminerProfile, ExamSlot, Rubric, Booking, Evaluation, ExaminerDuty, RubricScore
-from routes.auth import auth_bp
+from routes.register import register_bp
+from routes.login import login_bp
 
     
 def create_app():
@@ -13,7 +14,8 @@ def create_app():
     db.init_app(app)
     jwt.init_app(app)
     
-    app.register_blueprint(auth_bp, url_prefix="/api/auth")
+    app.register_blueprint(register_bp, url_prefix="/api/auth")
+    app.register_blueprint(login_bp, url_prefix="/api/auth")
     
     @app.route('/api/health')
     def health():

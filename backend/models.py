@@ -170,7 +170,9 @@ class RubricScore(db.Model):
     marks_awarded = db.Column(db.Float, nullable=False, default=0.0)     
     remarks = db.Column(db.String(255))
 
-    rubric = db.relationship("Rubric")        
+    rubric = db.relationship("Rubric")
     
-    __table_args__ = db.UniqueConstraint("evaluation_id", "rubric_id", name="uq_evaluation_rubric")                        
+    __table_args__ = (
+        db.UniqueConstraint("evaluation_id", "rubric_id", name="uq_evaluation_rubric"),
+        )                   
     
