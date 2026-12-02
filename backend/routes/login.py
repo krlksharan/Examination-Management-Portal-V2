@@ -11,7 +11,7 @@ def login():
         return jsonify({"error": "Request body must be a JSON object"}), 400
     
     
-    email = str(data.get("email") or "").strip.lower()
+    email = str(data.get("email") or "").strip().lower()
     password = str(data.get("password") or "")
     
     if not email or not password:
@@ -30,6 +30,11 @@ def login():
         return jsonify({
             "error": "Your account is inactive"
         }), 403
+        
+    access_token = create_access_token(
+        identity=str(user.user_id),
+        additional_claims={"role": user.role},
+    )
         
     return jsonify({
         "message" : "Login succesful",
