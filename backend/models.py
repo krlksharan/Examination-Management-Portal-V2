@@ -161,8 +161,8 @@ class ExaminerDuty(db.Model):
     )
     examiner = db.relationship("User", backref="duties")
     
-class RubricScore(db.Model):                                             # Har rubric criterion ke alag-alag marks store karne ke liye
-    __tablename__ = "rubric_scores"                                      
+class RubricScore(db.Model):
+    __tablename__ ="rubric_scores"                                      
 
     score_id = db.Column(db.Integer, primary_key=True)                   
     evaluation_id = db.Column(db.Integer, db.ForeignKey("evaluations.evaluation_id"), nullable=False)
@@ -170,5 +170,7 @@ class RubricScore(db.Model):                                             # Har r
     marks_awarded = db.Column(db.Float, nullable=False, default=0.0)     
     remarks = db.Column(db.String(255))
 
-    rubric = db.relationship("Rubric")                                   
+    rubric = db.relationship("Rubric")        
+    
+    __table_args__ = db.UniqueConstraint("evaluation_id", "rubric_id", name="uq_evaluation_rubric")                        
     
