@@ -13,7 +13,7 @@ const loginForm = ref({
   password: "",
 });
 
-const registerForm = ref(\
+const registerForm = ref({
   full_name: "",
   email: "",
   password: "",
