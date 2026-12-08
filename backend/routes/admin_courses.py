@@ -20,12 +20,6 @@ def get_user():
 
 @admin_course_bp.route("/courses", methods=["POST"])
 @role_required("admin")
-def get_courses():
-    courses = Course.query.order_by(Course.created_at.desc()).all()
-    return jsonify([c.to_dict() for c in courses]), 200
-
-@admin_course_bp.route("/courses", methods=["POST"])
-@role_required("admin")
 
 def create_course():
     data = request.get_json() or {}
