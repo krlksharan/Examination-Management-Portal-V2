@@ -31,24 +31,32 @@ function handleLogout() {
   <div class="container py-3">
     <AppHeader :user="currentUser" @logout="handleLogout" />
 
-    <main>
+    <main class="mt-3">
       <section v-if="isAuthenticated">
-        <h2>Welcome, {{ currentUser.full_name }}</h2>
-        <p>Email: {{ currentUser.email }} | Role: {{ currentUser.role }}</p>
-
-        <div v-if="currentUser.role === 'admin'" :token="token">
-          <h3>Admin Dashboard</h3>
-          <p>Courses, examinations, rubrics, examiners, slots, bookings aur results manage karein.</p>
+        <!-- Welcome wali patti: alert-light = halka grey background, border = line, d-flex = ek line mein -->
+        <div class="alert alert-light border d-flex justify-content-between align-items-center py-2">
+          <h2 class="h5 mb-0">Welcome, {{ currentUser.full_name }}</h2>
+          <span class="text-muted small">
+            {{ currentUser.email }}
+            <span class="badge text-bg-secondary text-capitalize ms-2">{{ currentUser.role }}</span>
+          </span>
         </div>
 
-        <div v-else-if="currentUser.role === 'examiner'">
-          <h3>Examiner Dashboard</h3>
-          <p>Assigned examinations, slots, booked students aur rubric evaluations dekhein.</p>
+        <!-- Admin ka page alag component hai. Token props se bheja -->
+        <AdminDashboard v-if="currentUser.role === 'admin'" :token="token" />
+
+        <div v-else-if="currentUser.role === 'examiner'" class="card">
+          <div class="card-body">
+            <h3 class="h5">Examiner Dashboard</h3>
+            <p class="text-muted mb-0">View assigned examinations, create slots, see booked students and evaluate them.</p>
+          </div>
         </div>
 
-        <div v-else-if="currentUser.role === 'student'">
-          <h3>Student Dashboard</h3>
-          <p>Available examinations, slot bookings, schedule aur published results dekhein.</p>
+        <div v-else-if="currentUser.role === 'student'" class="card">
+          <div class="card-body">
+            <h3 class="h5">Student Dashboard</h3>
+            <p class="text-muted mb-0">View available examinations, book slots, see your schedule and published results.</p>
+          </div>
         </div>
       </section>
 
