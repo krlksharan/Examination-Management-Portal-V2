@@ -28,7 +28,7 @@ function handleLogout() {
 </script>
 
 <template>
-  <div>
+  <div class="container py-3">
     <AppHeader :user="currentUser" @logout="handleLogout" />
 
     <main>
@@ -36,7 +36,7 @@ function handleLogout() {
         <h2>Welcome, {{ currentUser.full_name }}</h2>
         <p>Email: {{ currentUser.email }} | Role: {{ currentUser.role }}</p>
 
-        <div v-if="currentUser.role === 'admin'">
+        <div v-if="currentUser.role === 'admin'" :token="token">
           <h3>Admin Dashboard</h3>
           <p>Courses, examinations, rubrics, examiners, slots, bookings aur results manage karein.</p>
         </div>

@@ -1,0 +1,23 @@
+:root {
+  --bs-primary: #6610f2;          
+  --bs-primary-rgb: 102, 16, 242;
+}
+
+body {
+  background-color: #f6f5fb;
+}
+
+.btn-primary {
+  background-color: #6610f2;
+  border-color: #6610f2;
+}
+
+.btn-primary:hover {
+  background-color: #520dc2;
+  border-color: #520dc2;
+}
+
+.card {
+  border-radius: 10px;
+  border: 1px solid #e5defa;
+}
