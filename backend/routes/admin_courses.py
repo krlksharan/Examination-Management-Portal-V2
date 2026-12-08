@@ -24,7 +24,7 @@ def get_courses():
     courses = Course.query.order_by(Course.created_at.desc()).all()
     return jsonify([c.to_dict() for c in courses]), 200
 
-@admin_course_bp.route("/courses", mehtods=["POST"])
+@admin_course_bp.route("/courses", methods=["POST"])
 @role_required("admin")
 
 def create_course():
@@ -50,7 +50,7 @@ def create_course():
     
     return jsonify({"message": "Course created", "course" : course.to_dict()}), 201
 
-@admin_course_bp("/courses/<int:course_id>", methods=["PUT"])
+@admin_course_bp.route("/courses/<int:course_id>", methods=["PUT"])
 
 @role_required("admin")
 
@@ -69,7 +69,7 @@ def update_course(course_id):
         
     db.session.commit()
     
-    return jsonify({"message": "Course updated", "course", course.to_dict()}), 200
+    return jsonify({"message": "Course updated", "course": course.to_dict()}), 200
 
 
 @admin_course_bp.route("/courses/<int:course_id>", methods=["DELETE"])

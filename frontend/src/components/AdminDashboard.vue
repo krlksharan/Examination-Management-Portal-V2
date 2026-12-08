@@ -60,7 +60,7 @@ async function fetchCourses() {
             </div>
         </form>
     </div>
-
+    <div>
     <table class="table table-bordered table-sm">
       <thead>
         <tr>

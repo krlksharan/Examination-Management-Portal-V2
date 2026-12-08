@@ -5,6 +5,7 @@ from seed import create_admin
 from models import User, Course, Examination, ExaminerProfile, ExamSlot, Rubric, Booking, Evaluation, ExaminerDuty, RubricScore
 from routes.register import register_bp
 from routes.login import login_bp
+from routes.admin_courses import admin_course_bp
 
     
 def create_app():
@@ -16,6 +17,7 @@ def create_app():
     
     app.register_blueprint(register_bp, url_prefix="/api/auth")
     app.register_blueprint(login_bp, url_prefix="/api/auth")
+    app.register_blueprint(admin_course_bp, url_prefix="/api/admin")
     
     @app.route('/api/health')
     def health():
