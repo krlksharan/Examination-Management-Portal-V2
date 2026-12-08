@@ -47,6 +47,15 @@ class Course(db.Model):
     
     examinations = db.relationship("Examination", backref="course", lazy=True)
     
+    def to_dict(self):
+        return {
+            "course_id": self.course_id,
+            "course_code": self.course_code,
+            "course_name": self.course_name,
+            "description": self.description,
+            "status": self.status,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
 class Examination(db.Model):
     __tablename__ = "examinations"
     

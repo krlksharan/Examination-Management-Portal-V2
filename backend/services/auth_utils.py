@@ -22,7 +22,7 @@ def role_required(*allowed_roles):
                 return jsonify({
                     "error": "Your account is inactive"
                 }), 403
-                
-                return fn(*args, **kwargs)
-            return wrapper
-        return decorator
+
+            return fn(*args, **kwargs) 
+        return wrapper  
+    return decorator
