@@ -3,6 +3,7 @@ import { ref, computed } from "vue";
 import AppHeader from "./components/AppHeader.vue";
 import AppFooter from "./components/AppFooter.vue";
 import AuthView from "./components/AuthView.vue";
+import AdminDashboard from "./components/AdminDashboard.vue";
 
 const token = ref(localStorage.getItem("emp_token") || "");
 const currentUser = ref(
