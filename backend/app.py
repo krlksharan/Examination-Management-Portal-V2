@@ -7,6 +7,8 @@ from routes.register import register_bp
 from routes.login import login_bp
 from routes.admin_courses import admin_course_bp
 from routes.admin_exams import admin_exam_bp
+from routes.examiner_routes import examiner_bp
+
     
 def create_app():
     app = Flask(__name__)
@@ -19,6 +21,7 @@ def create_app():
     app.register_blueprint(login_bp, url_prefix="/api/auth")
     app.register_blueprint(admin_course_bp, url_prefix="/api/admin")
     app.register_blueprint(admin_exam_bp, url_prefix="/api/admin")
+    app.register_blueprint(examiner_bp, url_prefix="/api/examiner")
     
     @app.route('/api/health')
     def health():
