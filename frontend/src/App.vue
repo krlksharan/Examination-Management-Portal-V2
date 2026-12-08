@@ -31,37 +31,24 @@ function handleLogout() {
   <div class="container py-3">
     <AppHeader :user="currentUser" @logout="handleLogout" />
 
-    <main class="mt-3">
+        <main>
       <section v-if="isAuthenticated">
-        <!-- Welcome wali patti: alert-light = halka grey background, border = line, d-flex = ek line mein -->
-        <div class="alert alert-light border d-flex justify-content-between align-items-center py-2">
-          <h2 class="h5 mb-0">Welcome, {{ currentUser.full_name }}</h2>
-          <span class="text-muted small">
-            {{ currentUser.email }}
-            <span class="badge text-bg-secondary text-capitalize ms-2">{{ currentUser.role }}</span>
-          </span>
-        </div>
-
-        <!-- Admin ka page alag component hai. Token props se bheja -->
         <AdminDashboard v-if="currentUser.role === 'admin'" :token="token" />
 
-        <div v-else-if="currentUser.role === 'examiner'" class="card">
-          <div class="card-body">
-            <h3 class="h5">Examiner Dashboard</h3>
-            <p class="text-muted mb-0">View assigned examinations, create slots, see booked students and evaluate them.</p>
-          </div>
+        <div v-else-if="currentUser.role === 'examiner'" class="card shadow-sm p-3 mb-3">
+          <h4 class="text-primary">Examiner Dashboard</h4>
+          <p class="text-muted mb-0">View assigned examinations, slots, booked students, and rubric evaluations.</p>
         </div>
 
-        <div v-else-if="currentUser.role === 'student'" class="card">
-          <div class="card-body">
-            <h3 class="h5">Student Dashboard</h3>
-            <p class="text-muted mb-0">View available examinations, book slots, see your schedule and published results.</p>
-          </div>
+        <div v-else-if="currentUser.role === 'student'" class="card shadow-sm p-3 mb-3">
+          <h4 class="text-primary">Student Dashboard</h4>
+          <p class="text-muted mb-0">View available examinations, slot bookings, schedules, and published results.</p>
         </div>
       </section>
 
       <AuthView v-else @authenticated="handleAuthenticated" />
     </main>
+
 
     <AppFooter />
   </div>
