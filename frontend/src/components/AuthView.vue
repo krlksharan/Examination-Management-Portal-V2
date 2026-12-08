@@ -3,7 +3,7 @@ import { ref } from "vue";
 
 const emit = defineEmits(["authenticated"]);
 
-const activeTab = ref("login");
+const mode = ref("login"); // 'login' | 'register'
 const loading = ref(false);
 const errorMessage = ref("");
 const successMessage = ref("");
@@ -21,6 +21,12 @@ const registerForm = ref({
   department: "",
 });
 
+function switchMode(newMode) {
+  mode.value = newMode;
+  errorMessage.value = "";
+  successMessage.value = "";
+}
+
 async function handleLogin() {
   errorMessage.value = "";
   successMessage.value = "";
@@ -32,7 +38,6 @@ async function handleLogin() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(loginForm.value),
     });
-
     const data = await res.json();
 
     if (!res.ok) {
@@ -40,13 +45,12 @@ async function handleLogin() {
       return;
     }
 
-    loginForm.value.password = "";
     emit("authenticated", {
       token: data.access_token,
       user: data.user,
     });
-  } catch (err) {
-    errorMessage.value = "Network error: backend server not reachable";
+  } catch {
+    errorMessage.value = "Network error while logging in";
   } finally {
     loading.value = false;
   }
@@ -58,20 +62,11 @@ async function handleRegister() {
   loading.value = true;
 
   try {
-    const payload = {
-      full_name: registerForm.value.full_name,
-      email: registerForm.value.email,
-      password: registerForm.value.password,
-      phone_no: registerForm.value.phone_no || null,
-      department: registerForm.value.department || null,
-    };
-
     const res = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(registerForm.value),
     });
-
     const data = await res.json();
 
     if (!res.ok) {
@@ -79,17 +74,12 @@ async function handleRegister() {
       return;
     }
 
-    registerForm.value = {
-      full_name: "",
-      email: "",
-      password: "",
-      phone_no: "",
-      department: "",
-    };
-    activeTab.value = "login";
-    successMessage.value = "Student registration successful. Please log in.";
-  } catch (err) {
-    errorMessage.value = "Network error: backend server not reachable";
+    successMessage.value = "Registration successful! Please log in with your credentials.";
+    loginForm.value.email = registerForm.value.email;
+    registerForm.value = { full_name: "", email: "", password: "", phone_no: "", department: "" };
+    mode.value = "login";
+  } catch {
+    errorMessage.value = "Network error during registration";
   } finally {
     loading.value = false;
   }
@@ -97,66 +87,132 @@ async function handleRegister() {
 </script>
 
 <template>
-  <section>
-    <p v-if="successMessage">{{ successMessage }}</p>
-    <p v-if="errorMessage">{{ errorMessage }}</p>
+  <div class="row justify-content-center my-4">
+    <div class="col-md-6 col-lg-5">
+      <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+          <div class="btn-group w-100 mb-4" role="group">
+            <button
+              type="button"
+              class="btn"
+              :class="mode === 'login' ? 'btn-primary' : 'btn-outline-primary'"
+              @click="switchMode('login')"
+            >
+              Login
+            </button>
+            <button
+              type="button"
+              class="btn"
+              :class="mode === 'register' ? 'btn-primary' : 'btn-outline-primary'"
+              @click="switchMode('register')"
+            >
+              Student Register
+            </button>
+          </div>
 
-    <div>
-      <button type="button" @click="activeTab = 'login'; errorMessage = '';">
-        Login
-      </button>
-      <button type="button" @click="activeTab = 'register'; errorMessage = '';">
-        Student Register
-      </button>
+          <div v-if="errorMessage" class="alert alert-danger py-2 small">
+            {{ errorMessage }}
+          </div>
+          <div v-if="successMessage" class="alert alert-success py-2 small">
+            {{ successMessage }}
+          </div>
+
+          <!-- LOGIN FORM -->
+          <form v-if="mode === 'login'" @submit.prevent="handleLogin">
+            <h5 class="mb-3 text-center">Sign In to Portal</h5>
+
+            <div class="mb-3">
+              <label class="form-label">Email Address</label>
+              <input
+                v-model="loginForm.email"
+                type="email"
+                class="form-control"
+                placeholder="Enter your email"
+                required
+              />
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Password</label>
+              <input
+                v-model="loginForm.password"
+                type="password"
+                class="form-control"
+                placeholder="Enter your password"
+                required
+              />
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100" :disabled="loading">
+              {{ loading ? "Signing in..." : "Login" }}
+            </button>
+          </form>
+
+          <!-- STUDENT REGISTRATION FORM -->
+          <form v-else @submit.prevent="handleRegister">
+            <h5 class="mb-3 text-center">Create Student Account</h5>
+
+            <div class="mb-2">
+              <label class="form-label">Full Name</label>
+              <input
+                v-model="registerForm.full_name"
+                type="text"
+                class="form-control"
+                placeholder="Enter full name"
+                required
+              />
+            </div>
+
+            <div class="mb-2">
+              <label class="form-label">Email Address</label>
+              <input
+                v-model="registerForm.email"
+                type="email"
+                class="form-control"
+                placeholder="Enter email"
+                required
+              />
+            </div>
+
+            <div class="mb-2">
+              <label class="form-label">Password</label>
+              <input
+                v-model="registerForm.password"
+                type="password"
+                class="form-control"
+                placeholder="Minimum 6 characters"
+                minlength="6"
+                required
+              />
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-md-6">
+                <label class="form-label">Phone Number</label>
+                <input
+                  v-model="registerForm.phone_no"
+                  type="text"
+                  class="form-control"
+                  placeholder="Optional"
+                />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Department</label>
+                <input
+                  v-model="registerForm.department"
+                  type="text"
+                  class="form-control"
+                  placeholder="e.g. CSE"
+                />
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100" :disabled="loading">
+              {{ loading ? "Registering..." : "Register as Student" }}
+            </button>
+          </form>
+        </div>
+      </div>
     </div>
-
-    <form v-if="activeTab === 'login'" @submit.prevent="handleLogin">
-      <div>
-        <label for="login-email">Email</label>
-        <input id="login-email" v-model="loginForm.email" type="email" required />
-      </div>
-
-      <div>
-        <label for="login-password">Password</label>
-        <input id="login-password" v-model="loginForm.password" type="password" required />
-      </div>
-
-      <button type="submit" :disabled="loading">
-        {{ loading ? "Signing in..." : "Login" }}
-      </button>
-    </form>
-
-    <form v-else @submit.prevent="handleRegister">
-      <div>
-        <label for="reg-name">Full Name</label>
-        <input id="reg-name" v-model="registerForm.full_name" type="text" required />
-      </div>
-
-      <div>
-        <label for="reg-email">Email</label>
-        <input id="reg-email" v-model="registerForm.email" type="email" required />
-      </div>
-
-      <div>
-        <label for="reg-password">Password</label>
-        <input id="reg-password" v-model="registerForm.password" type="password" minlength="6" required />
-      </div>
-
-      <div>
-        <label for="reg-phone">Phone No</label>
-        <input id="reg-phone" v-model="registerForm.phone_no" type="text" />
-      </div>
-
-      <div>
-        <label for="reg-dept">Department</label>
-        <input id="reg-dept" v-model="registerForm.department" type="text" />
-      </div>
-
-      <button type="submit" :disabled="loading">
-        {{ loading ? "Registering..." : "Register as Student" }}
-      </button>
-    </form>
-
-
-  </section>
+  </div>
 </template>
