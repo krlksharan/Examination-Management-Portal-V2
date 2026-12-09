@@ -26,7 +26,7 @@ const courseForm = ref({ course_code: "", course_name: "", description: "" });
 const examForm = ref({
   course_id: "",
   exam_name: "",
-  exam_type: "viva",
+  exam_type: "quiz_1",
   duration_minutes: 15,
   max_marks: 100,
   status: "booking_open",
@@ -431,9 +431,10 @@ onMounted(() => {
     <div v-else-if="activeTab === 'exams'">
       <div class="card shadow-sm mb-4">
         <div class="card-body">
-          <h6 class="card-title mb-3">Create New Examination</h6>
+                    <h6 class="card-title mb-3">Create New Examination</h6>
           <form @submit.prevent="createExamination" class="row g-2">
             <div class="col-md-3">
+              <label class="form-label small mb-1">Course</label>
               <select v-model="examForm.course_id" class="form-select" required>
                 <option value="">Select Course</option>
                 <option v-for="c in courses" :key="c.course_id" :value="c.course_id">
@@ -441,29 +442,67 @@ onMounted(() => {
                 </option>
               </select>
             </div>
+
             <div class="col-md-3">
-              <input v-model="examForm.exam_name" type="text" class="form-control" placeholder="Exam Name (e.g. Midterm Viva)" required />
+              <label class="form-label small mb-1">Exam Name</label>
+              <input
+                v-model="examForm.exam_name"
+                type="text"
+                class="form-control"
+                placeholder="e.g. Quiz 1"
+                required
+              />
             </div>
+
             <div class="col-md-2">
+              <label class="form-label small mb-1">Exam Type</label>
               <select v-model="examForm.exam_type" class="form-select">
+                <option value="quiz_1">Quiz 1</option>
+                <option value="quiz_2">Quiz 2</option>
+                <option value="end_term">End Term</option>
                 <option value="viva">Viva</option>
-                <option value="practical">Practical</option>
-                <option value="project">Project Defense</option>
               </select>
             </div>
+
             <div class="col-md-2">
-              <input v-model.number="examForm.duration_minutes" type="number" min="5" class="form-control" placeholder="Duration (mins)" required />
+              <label class="form-label small mb-1">Duration (mins)</label>
+              <input
+                v-model.number="examForm.duration_minutes"
+                type="number"
+                min="5"
+                class="form-control"
+                required
+              />
             </div>
+
             <div class="col-md-2">
-              <input v-model.number="examForm.max_marks" type="number" min="1" class="form-control" placeholder="Max Marks" required />
+              <label class="form-label small mb-1">Max Marks</label>
+              <input
+                v-model.number="examForm.max_marks"
+                type="number"
+                min="1"
+                class="form-control"
+                required
+              />
             </div>
+
             <div class="col-md-10">
-              <input v-model="examForm.instructions" type="text" class="form-control" placeholder="Exam Instructions (optional)" />
+              <label class="form-label small mb-1">Instructions (optional)</label>
+              <input
+                v-model="examForm.instructions"
+                type="text"
+                class="form-control"
+                placeholder="Enter exam instructions"
+              />
             </div>
-            <div class="col-md-2">
-              <button type="submit" class="btn btn-primary w-100" :disabled="loading">Create Exam</button>
+
+            <div class="col-md-2 d-flex align-items-end">
+              <button type="submit" class="btn btn-primary w-100" :disabled="loading">
+                Create Exam
+              </button>
             </div>
           </form>
+
         </div>
       </div>
 
