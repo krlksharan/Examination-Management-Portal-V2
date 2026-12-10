@@ -4,6 +4,8 @@ import AppHeader from "./components/AppHeader.vue";
 import AppFooter from "./components/AppFooter.vue";
 import AuthView from "./components/AuthView.vue";
 import AdminDashboard from "./components/AdminDashboard.vue";
+import ExaminerDashboard from "./components/ExaminerDashboard.vue";
+import StudentDashboard from "./components/StudentDashboard.vue";
 
 const token = ref(localStorage.getItem("emp_token") || "");
 const currentUser = ref(
@@ -25,30 +27,32 @@ function handleLogout() {
   localStorage.removeItem("emp_token");
   localStorage.removeItem("emp_user");
 }
+
+function handleProfileUpdated(updatedUser) {
+  currentUser.value = updatedUser;
+  localStorage.setItem("emp_user", JSON.stringify(updatedUser));
+}
 </script>
 
 <template>
   <div class="container py-3">
     <AppHeader :user="currentUser" @logout="handleLogout" />
 
-        <main>
+    <main>
       <section v-if="isAuthenticated">
         <AdminDashboard v-if="currentUser.role === 'admin'" :token="token" />
 
-        <div v-else-if="currentUser.role === 'examiner'" class="card shadow-sm p-3 mb-3">
-          <h4 class="text-primary">Examiner Dashboard</h4>
-          <p class="text-muted mb-0">View assigned examinations, slots, booked students, and rubric evaluations.</p>
-        </div>
+        <ExaminerDashboard v-else-if="currentUser.role === 'examiner'" :token="token" />
 
-        <div v-else-if="currentUser.role === 'student'" class="card shadow-sm p-3 mb-3">
-          <h4 class="text-primary">Student Dashboard</h4>
-          <p class="text-muted mb-0">View available examinations, slot bookings, schedules, and published results.</p>
-        </div>
+        <StudentDashboard
+          v-else-if="currentUser.role === 'student'"
+          :token="token"
+          @profile-updated="handleProfileUpdated"
+        />
       </section>
 
       <AuthView v-else @authenticated="handleAuthenticated" />
     </main>
-
 
     <AppFooter />
   </div>
