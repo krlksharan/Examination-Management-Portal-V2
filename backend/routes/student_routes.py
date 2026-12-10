@@ -1,8 +1,6 @@
 import os
-from flask import Blueprint, request, jsonify, send_from_directory
-from tasks import export_student_bookings_csv, EXPORT_DIR
 from datetime import datetime
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, send_from_directory
 from flask_jwt_extended import get_jwt_identity
 from extensions import db
 from models import (
@@ -254,6 +252,7 @@ def list_my_bookings():
 @student_bp.route("/export-csv", methods=["POST"])
 @role_required("student")
 def trigger_csv_export():
+    from tasks import export_student_bookings_csv
     student_id = current_student_id()
     task = export_student_bookings_csv.delay(student_id)
     return jsonify({"task_id": task.id, "message": "CSV export started"}), 202
@@ -262,6 +261,7 @@ def trigger_csv_export():
 @student_bp.route("/export-csv/<task_id>", methods=["GET"])
 @role_required("student")
 def check_csv_export(task_id):
+    from tasks import export_student_bookings_csv
     task = export_student_bookings_csv.AsyncResult(task_id)
     if task.state == "SUCCESS":
         return jsonify({"status": "ready", "filename": task.result}), 200
@@ -273,5 +273,6 @@ def check_csv_export(task_id):
 @student_bp.route("/download-csv/<filename>", methods=["GET"])
 @role_required("student")
 def download_csv(filename):
+    from tasks import EXPORT_DIR
     safe_name = os.path.basename(filename)
     return send_from_directory(EXPORT_DIR, safe_name, as_attachment=True)
