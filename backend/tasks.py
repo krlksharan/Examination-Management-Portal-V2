@@ -2,6 +2,7 @@ import os
 import csv
 from datetime import date, timedelta
 from celery_app import celery
+from extensions import db
 from models import User, Examination, ExamSlot, Booking, Evaluation
 
 EXPORT_DIR = os.path.join(os.path.dirname(__file__), "exports")
@@ -45,12 +46,15 @@ def generate_monthly_report():
 
 @celery.task(name="tasks.export_student_bookings_csv")
 def export_student_bookings_csv(student_id):
-    student = User.query.get(student_id)
+    student = db.session.get(User, student_id)
     bookings = Booking.query.filter_by(student_id=student_id).order_by(
         Booking.booking_date.desc()
     ).all()
 
-    filename = f"bookings_student_{student_id}_{date.today().isoformat()}.csv"
+    raw_name = student.full_name.strip() if student and student.full_name else f"student_{student_id}"
+    safe_name = "_".join(raw_name.lower().split())
+
+    filename = f"bookings_{safe_name}_{date.today().isoformat()}.csv"
     filepath = os.path.join(EXPORT_DIR, filename)
 
     with open(filepath, "w", newline="", encoding="utf-8") as f:
