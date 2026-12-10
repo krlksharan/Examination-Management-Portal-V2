@@ -33,3 +33,17 @@ git clone https://github.com/krlksharan/Examination-Management-Portal-V2
 cd "EXAMINATION MANAGEMENT PORTAL V2"
 chmod +x run.sh
 ./run.sh
+
+## Testing Scheduled Celery Jobs Manually
+
+Make sure Redis and the Celery worker (`./run.sh`) are running, then open a new terminal and run from the `backend/` directory:
+
+```bash
+source .venv/bin/activate
+cd backend
+
+# 1. Trigger Daily Exam Reminders (checks bookings scheduled for tomorrow)
+python3 -c "from tasks import send_daily_exam_reminders; print(send_daily_exam_reminders.delay().get(timeout=10))"
+
+# 2. Trigger Monthly Admin Examination Report (generates HTML report in backend/exports/)
+python3 -c "from tasks import generate_monthly_report; print(generate_monthly_report.delay().get(timeout=10))"

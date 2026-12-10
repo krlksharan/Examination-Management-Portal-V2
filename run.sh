@@ -25,7 +25,7 @@ fi
 # 4. Run Flask, Celery Worker+Beat, and Vue Frontend together
 trap 'kill 0' EXIT
 (cd "$ROOT_DIR/backend" && python app.py) &
-(cd "$ROOT_DIR/backend" && celery -A celery_app.celery worker -B --loglevel=info) &
+(cd backend && export PYTHONPATH="$(pwd)" && celery -A celery_app.celery worker -B --pool=solo --loglevel=info) &
 (cd "$ROOT_DIR/frontend" && npm run dev) &
 
 wait

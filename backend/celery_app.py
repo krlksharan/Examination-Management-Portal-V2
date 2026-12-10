@@ -1,12 +1,22 @@
 import os
-from celery import Celery
+from celery import Celery, Task
 from celery.schedules import crontab
+from app import create_app
+
+flask_app = create_app()
+
+
+class ContextTask(Task):
+    def __call__(self, *args, **kwargs):
+        with flask_app.app_context():
+            return self.run(*args, **kwargs)
+
 
 celery = Celery(
     "exam_portal",
     broker=os.getenv("REDIS_URL", "redis://localhost:6379/0"),
     backend=os.getenv("REDIS_URL", "redis://localhost:6379/0"),
-    include=["tasks"],
+    task_cls=ContextTask,
 )
 
 celery.conf.timezone = "Asia/Kolkata"
@@ -22,15 +32,4 @@ celery.conf.beat_schedule = {
     },
 }
 
-from app import create_app
-
-flask_app = create_app()
-
-
-class ContextTask(celery.Task):
-    def __call__(self, *args, **kwargs):
-        with flask_app.app_context():
-            return self.run(*args, **kwargs)
-
-
-celery.Task = ContextTask
+import tasks  
