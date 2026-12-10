@@ -8,6 +8,9 @@ from routes.login import login_bp
 from routes.admin_courses import admin_course_bp
 from routes.admin_exams import admin_exam_bp
 from routes.examiner_routes import examiner_bp
+from routes.student_routes import student_bp
+
+
 
     
 def create_app():
@@ -22,7 +25,9 @@ def create_app():
     app.register_blueprint(admin_course_bp, url_prefix="/api/admin")
     app.register_blueprint(admin_exam_bp, url_prefix="/api/admin")
     app.register_blueprint(examiner_bp, url_prefix="/api/examiner")
-    
+    app.register_blueprint(student_bp, url_prefix="/api/student")
+
+
     @app.route('/api/health')
     def health():
         return jsonify({"status": "ok"})
