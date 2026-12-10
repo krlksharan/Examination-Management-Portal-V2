@@ -16,3 +16,6 @@ dump.rdb
 .vscode/
 .idea/
 .DS_Storebackend/exports/
+
+backend/exports/
+backend/celerybeat-schedule*
