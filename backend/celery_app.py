@@ -1,9 +1,6 @@
 import os
 from celery import Celery
 from celery.schedules import crontab
-from app import create_app
-
-flask_app = create_app()
 
 celery = Celery(
     "exam_portal",
@@ -14,7 +11,6 @@ celery = Celery(
 
 celery.conf.timezone = "Asia/Kolkata"
 
-# Scheduled periodic jobs (Celery Beat)
 celery.conf.beat_schedule = {
     "daily-exam-reminders": {
         "task": "tasks.send_daily_exam_reminders",
@@ -25,6 +21,10 @@ celery.conf.beat_schedule = {
         "schedule": crontab(day_of_month=1, hour=9, minute=0),
     },
 }
+
+from app import create_app
+
+flask_app = create_app()
 
 
 class ContextTask(celery.Task):
