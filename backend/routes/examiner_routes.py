@@ -143,6 +143,46 @@ def delete_slot(slot_id):
     return jsonify({"message": "Slot deleted"}), 200
 
 
+@examiner_bp.route("/slots/<int:slot_id>", methods=["PUT"])
+@role_required("examiner")
+def update_slot(slot_id):
+    examiner_id = current_examiner_id()
+    slot = ExamSlot.query.filter_by(slot_id=slot_id, examiner_id=examiner_id).first()
+    if not slot:
+        return jsonify({"error": "Slot not found"}), 404
+
+    if slot.available_seats < slot.max_capacity:
+        return jsonify({"error": "Cannot edit slot after students have booked it"}), 400
+
+    data = request.get_json() or {}
+    try:
+        if data.get("slot_date"):
+            slot.slot_date = datetime.strptime(data["slot_date"], "%Y-%m-%d").date()
+        if data.get("start_time"):
+            slot.start_time = datetime.strptime(data["start_time"], "%H:%M").time()
+        if data.get("end_time"):
+            slot.end_time = datetime.strptime(data["end_time"], "%H:%M").time()
+    except ValueError:
+        return jsonify({"error": "Invalid date or time format"}), 400
+
+    if slot.end_time <= slot.start_time:
+        return jsonify({"error": "End time must be after start time"}), 400
+
+    if data.get("max_capacity") is not None:
+        new_cap = int(data["max_capacity"])
+        if new_cap < 1:
+            return jsonify({"error": "Capacity must be at least 1"}), 400
+        slot.max_capacity = new_cap
+        slot.available_seats = new_cap
+
+    if "meeting_link" in data:
+        slot.meeting_link = (data.get("meeting_link") or "").strip() or None
+
+    db.session.commit()
+    return jsonify({"message": "Exam slot updated successfully"}), 200
+
+
+
 # ==================== BOOKED STUDENTS & EVALUATIONS ====================
 
 @examiner_bp.route("/bookings", methods=["GET"])
