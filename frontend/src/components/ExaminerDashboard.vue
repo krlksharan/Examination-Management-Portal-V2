@@ -173,20 +173,13 @@ onMounted(() => {
       </div>
 
       <div class="btn-group" role="group">
-        <button
-          type="button"
-          class="btn btn-sm"
-          :class="activeTab === 'slots' ? 'btn-primary' : 'btn-outline-primary'"
-          @click="switchTab('slots')"
-        >
+        <button type="button" class="btn btn-sm" :class="activeTab === 'slots' ? 'btn-primary' : 'btn-outline-primary'"
+          @click="switchTab('slots')">
           Exam Slots ({{ mySlots.length }})
         </button>
-        <button
-          type="button"
-          class="btn btn-sm"
+        <button type="button" class="btn btn-sm"
           :class="activeTab === 'evaluations' ? 'btn-primary' : 'btn-outline-primary'"
-          @click="switchTab('evaluations')"
-        >
+          @click="switchTab('evaluations')">
           Student Evaluations ({{ bookings.length }})
         </button>
       </div>
@@ -233,12 +226,8 @@ onMounted(() => {
               <button type="submit" class="btn btn-primary w-100" :disabled="loading">Add Slot</button>
             </div>
             <div class="col-12">
-              <input
-                v-model="slotForm.meeting_link"
-                type="text"
-                class="form-control form-control-sm"
-                placeholder="Room Number or Online Meeting Link (optional)"
-              />
+              <input v-model="slotForm.meeting_link" type="text" class="form-control form-control-sm"
+                placeholder="Room Number or Online Meeting Link (optional)" />
             </div>
           </form>
         </div>
@@ -265,7 +254,14 @@ onMounted(() => {
                 <td>{{ s.slot_date }}</td>
                 <td>{{ s.start_time }} - {{ s.end_time }}</td>
                 <td>{{ s.available_seats }} / {{ s.max_capacity }}</td>
-                <td>{{ s.meeting_link || "-" }}</td>
+                <td>
+                  <a v-if="s.meeting_link && s.meeting_link.startsWith('http')" :href="s.meeting_link" target="_blank"
+                    rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">
+                    Join Link
+                  </a>
+                  <span v-else>{{ s.meeting_link || "-" }}</span>
+                </td>
+
                 <td>
                   <button class="btn btn-outline-danger btn-sm" @click="deleteSlot(s.slot_id)">Delete</button>
                 </td>
@@ -293,29 +289,15 @@ onMounted(() => {
                 <label class="form-label small mb-1">
                   {{ r.criterion_name }} (Max: {{ r.max_marks }})
                 </label>
-                <input
-                  v-model.number="rubricMarks[r.rubric_id]"
-                  type="number"
-                  step="0.5"
-                  min="0"
-                  :max="r.max_marks"
-                  class="form-control"
-                  required
-                />
+                <input v-model.number="rubricMarks[r.rubric_id]" type="number" step="0.5" min="0" :max="r.max_marks"
+                  class="form-control" required />
               </div>
             </div>
 
             <div v-else class="mb-3">
               <label class="form-label small">Total Marks (Max: {{ evaluatingBooking.max_marks }})</label>
-              <input
-                v-model.number="directTotalMarks"
-                type="number"
-                step="0.5"
-                min="0"
-                :max="evaluatingBooking.max_marks"
-                class="form-control"
-                required
-              />
+              <input v-model.number="directTotalMarks" type="number" step="0.5" min="0"
+                :max="evaluatingBooking.max_marks" class="form-control" required />
             </div>
 
             <div class="mb-3">
