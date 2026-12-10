@@ -15,4 +15,4 @@ dump.rdb
 # Editor / OS
 .vscode/
 .idea/
-.DS_Store
+.DS_Storebackend/exports/
