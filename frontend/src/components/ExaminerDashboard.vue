@@ -26,6 +26,16 @@ const slotForm = ref({
   meeting_link: "",
 });
 
+// Inline edit state for unbooked slots
+const editingSlotId = ref(null);
+const editSlotForm = ref({
+  slot_date: "",
+  start_time: "",
+  end_time: "",
+  max_capacity: 1,
+  meeting_link: "",
+});
+
 // Active evaluation form state
 const evaluatingBooking = ref(null);
 const rubricMarks = ref({});
@@ -82,6 +92,44 @@ async function createSlot() {
       max_capacity: 1,
       meeting_link: "",
     };
+    await fetchSlots();
+  } finally {
+    loading.value = false;
+  }
+}
+
+function startEditSlot(slot) {
+  clearAlerts();
+  editingSlotId.value = slot.slot_id;
+  editSlotForm.value = {
+    slot_date: slot.slot_date,
+    start_time: slot.start_time,
+    end_time: slot.end_time,
+    max_capacity: slot.max_capacity,
+    meeting_link: slot.meeting_link || "",
+  };
+}
+
+function cancelEditSlot() {
+  editingSlotId.value = null;
+}
+
+async function saveEditSlot(slotId) {
+  clearAlerts();
+  loading.value = true;
+  try {
+    const res = await fetch(`/api/examiner/slots/${slotId}`, {
+      method: "PUT",
+      headers: authHeaders(),
+      body: JSON.stringify(editSlotForm.value),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errorMessage.value = data.error || "Failed to update slot";
+      return;
+    }
+    successMessage.value = "Exam slot updated!";
+    editingSlotId.value = null;
     await fetchSlots();
   } finally {
     loading.value = false;
@@ -245,26 +293,67 @@ onMounted(() => {
                 <th>Time</th>
                 <th>Seats (Avail/Max)</th>
                 <th>Room / Link</th>
-                <th style="width: 90px">Action</th>
+                <th style="width: 145px">Action</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="s in mySlots" :key="s.slot_id">
                 <td><strong>{{ s.course_code }}</strong> - {{ s.exam_name }}</td>
-                <td>{{ s.slot_date }}</td>
-                <td>{{ s.start_time }} - {{ s.end_time }}</td>
-                <td>{{ s.available_seats }} / {{ s.max_capacity }}</td>
-                <td>
-                  <a v-if="s.meeting_link && s.meeting_link.startsWith('http')" :href="s.meeting_link" target="_blank"
-                    rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">
-                    Join Link
-                  </a>
-                  <span v-else>{{ s.meeting_link || "-" }}</span>
-                </td>
 
-                <td>
-                  <button class="btn btn-outline-danger btn-sm" @click="deleteSlot(s.slot_id)">Delete</button>
-                </td>
+                <template v-if="editingSlotId === s.slot_id">
+                  <td>
+                    <input v-model="editSlotForm.slot_date" type="date" class="form-control form-control-sm" />
+                  </td>
+                  <td>
+                    <div class="d-flex gap-1">
+                      <input v-model="editSlotForm.start_time" type="time" class="form-control form-control-sm" />
+                      <input v-model="editSlotForm.end_time" type="time" class="form-control form-control-sm" />
+                    </div>
+                  </td>
+                  <td style="width: 95px">
+                    <input v-model.number="editSlotForm.max_capacity" type="number" min="1" class="form-control form-control-sm" />
+                  </td>
+                  <td>
+                    <input v-model="editSlotForm.meeting_link" type="text" class="form-control form-control-sm" placeholder="Room / Link" />
+                  </td>
+                  <td class="text-nowrap">
+                    <button class="btn btn-success btn-sm me-1" :disabled="loading" @click="saveEditSlot(s.slot_id)">
+                      Save
+                    </button>
+                    <button class="btn btn-secondary btn-sm" @click="cancelEditSlot">
+                      Cancel
+                    </button>
+                  </td>
+                </template>
+
+                <template v-else>
+                  <td>{{ s.slot_date }}</td>
+                  <td>{{ s.start_time }} - {{ s.end_time }}</td>
+                  <td>{{ s.available_seats }} / {{ s.max_capacity }}</td>
+                  <td>
+                    <a v-if="s.meeting_link && s.meeting_link.startsWith('http')" :href="s.meeting_link" target="_blank"
+                      rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">
+                      Join Link
+                    </a>
+                    <span v-else>{{ s.meeting_link || "-" }}</span>
+                  </td>
+                  <td class="text-nowrap">
+                    <button
+                      class="btn btn-outline-primary btn-sm me-1"
+                      :disabled="s.available_seats < s.max_capacity"
+                      @click="startEditSlot(s)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      class="btn btn-outline-danger btn-sm"
+                      :disabled="s.available_seats < s.max_capacity"
+                      @click="deleteSlot(s.slot_id)"
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </template>
               </tr>
             </tbody>
           </table>
