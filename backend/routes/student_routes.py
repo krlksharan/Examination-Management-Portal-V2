@@ -72,7 +72,8 @@ def list_available_exams():
     ).all()
     booked_exam_ids = {b.exam_id for b in my_active_bookings}
     
-    exams = Examination.query.order_by(Examination.exam_id.desc()).all
+    exams = Examination.query.order_by(Examination.exam_id.desc()).all()
+
     result = []
     
     for ex in exams:
@@ -87,7 +88,7 @@ def list_available_exams():
         
         slots_data = []
         for s in ex.slots:
-            slots_data.apend({
+            slots_data.append({
                 "slot_id": s.slot_id,
                 "examiner_name" : s.slot_date.isoformat(),
                 "start_time": s.start_time.strftime("%H:%M"),
