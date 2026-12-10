@@ -136,8 +136,9 @@ def book_slot():
     if exam.status not in ("booking_open", "slot_creation"):
         return jsonify({"error": "Slot booking is currently closed for this examination"}), 400
 
-    if slot.status != "available" or slot.available_seats <= 0:
-        return jsonify({"error": "This slot is already full"}), 400
+    if slot.status in ("full", "cancelled", "completed") or slot.available_seats <= 0:
+        return jsonify({"error": "This slot is no longer available"}), 400
+
 
     existing = Booking.query.filter(
         Booking.student_id == student_id,

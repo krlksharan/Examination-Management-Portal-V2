@@ -217,7 +217,7 @@ onMounted(() => {
                 </td>
                 <td>
                   <button class="btn btn-primary btn-sm w-100"
-                    :disabled="loading || ex.already_booked || s.available_seats <= 0 || s.status !== 'available'"
+                    :disabled="loading || ex.already_booked || s.available_seats <= 0 || ex.status !== 'booking_open' || s.status === 'cancelled'"
                     @click="bookSlot(s.slot_id)">
                     {{ ex.already_booked ? "Booked" : s.available_seats <= 0 ? "Full" : "Book Slot" }} </button>
                 </td>
