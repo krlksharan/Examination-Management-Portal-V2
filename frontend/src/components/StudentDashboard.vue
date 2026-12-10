@@ -12,6 +12,7 @@ const emit = defineEmits(["profile-updated"]);
 
 const activeTab = ref("exams");
 const loading = ref(false);
+const exporting = ref(false);
 const errorMessage = ref("");
 const successMessage = ref("");
 
@@ -89,6 +90,59 @@ async function cancelBooking(bookingId) {
   successMessage.value = "Booking cancelled!";
   await fetchExams();
   await fetchBookings();
+}
+
+async function exportCsv() {
+  clearAlerts();
+  exporting.value = true;
+  try {
+    const res = await fetch("/api/student/export-csv", {
+      method: "POST",
+      headers: authHeaders(),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errorMessage.value = data.error || "Failed to start CSV export";
+      exporting.value = false;
+      return;
+    }
+
+    const interval = setInterval(async () => {
+      try {
+        const checkRes = await fetch(`/api/student/export-csv/${data.task_id}`, {
+          headers: authHeaders(),
+        });
+        const statusData = await checkRes.json();
+
+        if (statusData.status === "ready") {
+          clearInterval(interval);
+          exporting.value = false;
+
+          const fileRes = await fetch(`/api/student/download-csv/${statusData.filename}`, {
+            headers: authHeaders(),
+          });
+          const blob = await fileRes.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = statusData.filename;
+          a.click();
+          window.URL.revokeObjectURL(url);
+          successMessage.value = "CSV downloaded!";
+        } else if (statusData.status === "failed") {
+          clearInterval(interval);
+          exporting.value = false;
+          errorMessage.value = "CSV export failed";
+        }
+      } catch {
+        clearInterval(interval);
+        exporting.value = false;
+      }
+    }, 1000);
+  } catch {
+    exporting.value = false;
+    errorMessage.value = "Failed to export CSV";
+  }
 }
 
 async function updateProfile() {
@@ -219,7 +273,8 @@ onMounted(() => {
                   <button class="btn btn-primary btn-sm w-100"
                     :disabled="loading || ex.already_booked || s.available_seats <= 0 || ex.status !== 'booking_open' || s.status === 'cancelled'"
                     @click="bookSlot(s.slot_id)">
-                    {{ ex.already_booked ? "Booked" : s.available_seats <= 0 ? "Full" : "Book Slot" }} </button>
+                    {{ ex.already_booked ? "Booked" : s.available_seats <= 0 ? "Full" : "Book Slot" }}
+                  </button>
                 </td>
               </tr>
             </tbody>
@@ -231,7 +286,18 @@ onMounted(() => {
     <!-- TAB 2: MY BOOKINGS & RESULTS -->
     <div v-else-if="activeTab === 'bookings'" class="card shadow-sm">
       <div class="card-body">
-        <h6 class="card-title mb-3">My Examination History & Results</h6>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="card-title mb-0">My Examination History & Results</h6>
+          <button
+            v-if="myBookings.length > 0"
+            class="btn btn-outline-success btn-sm"
+            :disabled="exporting"
+            @click="exportCsv"
+          >
+            {{ exporting ? "Exporting..." : "Export CSV" }}
+          </button>
+        </div>
+
         <div v-if="myBookings.length === 0" class="text-muted small">You have not booked any slots yet.</div>
 
         <table v-else class="table table-bordered table-sm align-middle mb-0">
