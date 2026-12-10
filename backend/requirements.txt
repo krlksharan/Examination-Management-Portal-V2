@@ -7,6 +7,7 @@ itsdangerous==2.2.0
 Jinja2==3.1.6
 MarkupSafe==3.0.4
 PyJWT==2.15.1
-SQLAlchemy==2.1.9
+redis==8.2.0
+SQLAlchemy==2.0.58
 typing_extensions==4.16.0
 Werkzeug==3.1.9
