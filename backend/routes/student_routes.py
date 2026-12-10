@@ -10,6 +10,8 @@ from models import (
 )
 
 from services.auth_utils import role_required
+from services.cache import get_cache, set_cache, clear_cache_prefix
+
 
 student_bp = Blueprint("student", __name__)
 
@@ -65,6 +67,14 @@ def update_profile():
 def list_available_exams():
     search = (request.args.get("q") or "").strip().lower()
     student_id = current_student_id()
+    
+    cache_key = f"exams:{student_id}:{search}"
+    cached_data = get_cache(cache_key)
+    if cached_data is not None:
+        set_cache(cache_key, result, ttl=60)
+
+        return jsonify(cached_data), 200
+
     
     my_active_bookings = Booking.query.filter(
         Booking.student_id == student_id,
@@ -160,6 +170,8 @@ def book_slot():
 
     db.session.add(booking)
     db.session.commit()
+    clear_cache_prefix("exams:")
+
     return jsonify({"message": "Examination slot booked successfully"}), 201
 
 
