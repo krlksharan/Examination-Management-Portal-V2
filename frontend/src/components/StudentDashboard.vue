@@ -136,28 +136,16 @@ onMounted(() => {
       </div>
 
       <div class="btn-group" role="group">
-        <button
-          type="button"
-          class="btn btn-sm"
-          :class="activeTab === 'exams' ? 'btn-primary' : 'btn-outline-primary'"
-          @click="switchTab('exams')"
-        >
+        <button type="button" class="btn btn-sm" :class="activeTab === 'exams' ? 'btn-primary' : 'btn-outline-primary'"
+          @click="switchTab('exams')">
           Available Exams ({{ exams.length }})
         </button>
-        <button
-          type="button"
-          class="btn btn-sm"
-          :class="activeTab === 'bookings' ? 'btn-primary' : 'btn-outline-primary'"
-          @click="switchTab('bookings')"
-        >
+        <button type="button" class="btn btn-sm"
+          :class="activeTab === 'bookings' ? 'btn-primary' : 'btn-outline-primary'" @click="switchTab('bookings')">
           Bookings & Results ({{ myBookings.length }})
         </button>
-        <button
-          type="button"
-          class="btn btn-sm"
-          :class="activeTab === 'profile' ? 'btn-primary' : 'btn-outline-primary'"
-          @click="switchTab('profile')"
-        >
+        <button type="button" class="btn btn-sm"
+          :class="activeTab === 'profile' ? 'btn-primary' : 'btn-outline-primary'" @click="switchTab('profile')">
           Profile
         </button>
       </div>
@@ -171,12 +159,8 @@ onMounted(() => {
       <div class="card shadow-sm mb-3">
         <div class="card-body py-2">
           <form @submit.prevent="fetchExams" class="d-flex gap-2">
-            <input
-              v-model="searchQuery"
-              type="text"
-              class="form-control form-control-sm"
-              placeholder="Search by exam name or course code..."
-            />
+            <input v-model="searchQuery" type="text" class="form-control form-control-sm"
+              placeholder="Search by exam name or course code..." />
             <button type="submit" class="btn btn-primary btn-sm">Search</button>
           </form>
         </div>
@@ -224,15 +208,18 @@ onMounted(() => {
                 <td>{{ s.slot_date }}</td>
                 <td>{{ s.start_time }} - {{ s.end_time }}</td>
                 <td>{{ s.available_seats }} / {{ s.max_capacity }}</td>
-                <td>{{ s.meeting_link || "-" }}</td>
                 <td>
-                  <button
-                    class="btn btn-primary btn-sm w-100"
+                  <a v-if="s.meeting_link && s.meeting_link.startsWith('http')" :href="s.meeting_link" target="_blank"
+                    rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">
+                    Join Link
+                  </a>
+                  <span v-else>{{ s.meeting_link || "-" }}</span>
+                </td>
+                <td>
+                  <button class="btn btn-primary btn-sm w-100"
                     :disabled="loading || ex.already_booked || s.available_seats <= 0 || s.status !== 'available'"
-                    @click="bookSlot(s.slot_id)"
-                  >
-                    {{ ex.already_booked ? "Booked" : s.available_seats <= 0 ? "Full" : "Book Slot" }}
-                  </button>
+                    @click="bookSlot(s.slot_id)">
+                    {{ ex.already_booked ? "Booked" : s.available_seats <= 0 ? "Full" : "Book Slot" }} </button>
                 </td>
               </tr>
             </tbody>
@@ -262,15 +249,20 @@ onMounted(() => {
             <tr v-for="b in myBookings" :key="b.booking_id">
               <td>
                 <strong>{{ b.course_code }}</strong> - {{ b.exam_name }}
-                <div v-if="b.meeting_link" class="small text-muted">Link/Room: {{ b.meeting_link }}</div>
+                <div v-if="b.meeting_link" class="small mt-1">
+                  <a v-if="b.meeting_link.startsWith('http')" :href="b.meeting_link" target="_blank"
+                    rel="noopener noreferrer">
+                    Join Meeting
+                  </a>
+                  <span v-else class="text-muted">Room: {{ b.meeting_link }}</span>
+                </div>
               </td>
+
               <td>{{ b.examiner_name }}</td>
               <td>{{ b.slot_date }} ({{ b.start_time }} - {{ b.end_time }})</td>
               <td>
-                <span
-                  class="badge text-capitalize"
-                  :class="b.status === 'completed' ? 'bg-success' : b.status === 'cancelled' ? 'bg-secondary' : 'bg-primary'"
-                >
+                <span class="badge text-capitalize"
+                  :class="b.status === 'completed' ? 'bg-success' : b.status === 'cancelled' ? 'bg-secondary' : 'bg-primary'">
                   {{ b.status }}
                 </span>
               </td>
@@ -280,7 +272,8 @@ onMounted(() => {
                   <div v-if="b.remarks" class="small text-muted">Remarks: {{ b.remarks }}</div>
                   <div v-if="b.rubric_scores.length" class="small text-muted">
                     <span v-for="(rs, idx) in b.rubric_scores" :key="idx">
-                      {{ rs.criterion_name }}: {{ rs.marks_awarded }}/{{ rs.max_marks }}<span v-if="idx < b.rubric_scores.length - 1">, </span>
+                      {{ rs.criterion_name }}: {{ rs.marks_awarded }}/{{ rs.max_marks }}<span
+                        v-if="idx < b.rubric_scores.length - 1">, </span>
                     </span>
                   </div>
                 </div>
@@ -289,11 +282,8 @@ onMounted(() => {
                 </span>
               </td>
               <td>
-                <button
-                  v-if="b.status === 'booked'"
-                  class="btn btn-outline-danger btn-sm"
-                  @click="cancelBooking(b.booking_id)"
-                >
+                <button v-if="b.status === 'booked'" class="btn btn-outline-danger btn-sm"
+                  @click="cancelBooking(b.booking_id)">
                   Cancel
                 </button>
                 <span v-else class="text-muted small">-</span>
