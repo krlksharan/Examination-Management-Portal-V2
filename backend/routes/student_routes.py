@@ -8,17 +8,18 @@ from models import (
     ExamSlot,
     Booking,
 )
-
 from services.auth_utils import role_required
 from services.cache import get_cache, set_cache, clear_cache_prefix
 
-
 student_bp = Blueprint("student", __name__)
+
 
 def current_student_id():
     return int(get_jwt_identity())
 
+
 # ==================== STUDENT PROFILE ====================
+
 @student_bp.route("/profile", methods=["GET"])
 @role_required("student")
 def get_profile():
@@ -30,23 +31,24 @@ def get_profile():
         "full_name": student.full_name,
         "email": student.email,
         "phone_no": student.phone_no,
-        "department": student.department or "",        
+        "department": student.department or "",
     }), 200
-    
+
+
 @student_bp.route("/profile", methods=["PUT"])
 @role_required("student")
 def update_profile():
     student = db.session.get(User, current_student_id())
     if not student:
         return jsonify({"error": "Student not found"}), 404
-    
+
     data = request.get_json() or {}
     full_name = (data.get("full_name") or "").strip()
     if full_name:
         student.full_name = full_name
     student.phone_no = (data.get("phone_no") or "").strip() or None
     student.department = (data.get("department") or "").strip() or None
-    
+
     db.session.commit()
     return jsonify({
         "message": "Profile updated successfully",
@@ -55,11 +57,12 @@ def update_profile():
             "full_name": student.full_name,
             "email": student.email,
             "role": student.role,
-            "phone_no.": student.phone_no,
+            "phone_no": student.phone_no,
             "department": student.department,
         },
     }), 200
-    
+
+
 # ==================== AVAILABLE EXAMS & SLOTS ====================
 
 @student_bp.route("/exams", methods=["GET"])
@@ -67,25 +70,21 @@ def update_profile():
 def list_available_exams():
     search = (request.args.get("q") or "").strip().lower()
     student_id = current_student_id()
-    
+
     cache_key = f"exams:{student_id}:{search}"
     cached_data = get_cache(cache_key)
     if cached_data is not None:
-        set_cache(cache_key, result, ttl=60)
-
         return jsonify(cached_data), 200
 
-    
     my_active_bookings = Booking.query.filter(
         Booking.student_id == student_id,
         Booking.status != "cancelled",
     ).all()
     booked_exam_ids = {b.exam_id for b in my_active_bookings}
-    
-    exams = Examination.query.order_by(Examination.exam_id.desc()).all()
 
+    exams = Examination.query.order_by(Examination.exam_id.desc()).all()
     result = []
-    
+
     for ex in exams:
         course_code = ex.course.course_code if ex.course else ""
         course_name = ex.course.course_name if ex.course else ""
@@ -95,12 +94,13 @@ def list_available_exams():
             and search not in course_name.lower()
         ):
             continue
-        
+
         slots_data = []
         for s in ex.slots:
             slots_data.append({
                 "slot_id": s.slot_id,
-                "examiner_name" : s.slot_date.isoformat(),
+                "examiner_name": s.examiner.full_name if s.examiner else "Assigned Examiner",
+                "slot_date": s.slot_date.isoformat(),
                 "start_time": s.start_time.strftime("%H:%M"),
                 "end_time": s.end_time.strftime("%H:%M"),
                 "max_capacity": s.max_capacity,
@@ -123,6 +123,7 @@ def list_available_exams():
             "slots": slots_data,
         })
 
+    set_cache(cache_key, result, ttl=60)
     return jsonify(result), 200
 
 
@@ -148,7 +149,6 @@ def book_slot():
 
     if slot.status in ("full", "cancelled", "completed") or slot.available_seats <= 0:
         return jsonify({"error": "This slot is no longer available"}), 400
-
 
     existing = Booking.query.filter(
         Booking.student_id == student_id,
@@ -194,6 +194,7 @@ def cancel_booking(booking_id):
             slot.status = "available"
 
     db.session.commit()
+    clear_cache_prefix("exams:")
     return jsonify({"message": "Booking cancelled and seat released"}), 200
 
 
@@ -242,5 +243,3 @@ def list_my_bookings():
         })
 
     return jsonify(rows), 200
-              
-    
